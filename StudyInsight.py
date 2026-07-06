@@ -243,7 +243,7 @@ class GPACalculator:
 
     BASE_DIR = os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__))
     DATA_FILE = os.path.join(BASE_DIR, "GPA.json")
-    APP_NAME = "StudyInsight AI"
+    APP_NAME = "Study Insight AI"
     APP_ID = "NguyenNam.StudyInsightAI.1"
 
     # ===== HELPER: Chuyển đổi năm học =====
@@ -301,7 +301,7 @@ class GPACalculator:
         self.root.minsize(1080, 700)
         self.root.geometry("1160x780")
         self.root.after(100, lambda: self.root.state("zoomed"))
-        self.root.configure(bg="#111827")
+        self.root.configure(bg="#F2F0E9")
 
         if sys.platform.startswith("win"):
             try:
@@ -318,6 +318,10 @@ class GPACalculator:
         self.chat_manager = ChatSessionManager()
         self.active_session_id = None
         self.chat_screen_built = False
+        self.filter_year = tk.StringVar(value="Tất cả")
+        self.filter_semester = tk.StringVar(value="Cả năm")
+        self.filter_window = None
+        self.filter_status_var = tk.StringVar(value="Bộ lọc: Tất cả")
         self.create_widgets()
         self.update_table()
 
@@ -325,116 +329,161 @@ class GPACalculator:
         style = ttk.Style()
         style.theme_use('clam')
 
-        # Màu chủ đề tối
-        BG        = "#111827"
-        CARD      = "#1f2937"
-        BORDER    = "#374151"
-        ACCENT    = "#6366f1"
-        TEXT      = "#f9fafb"
-        TEXT_DIM  = "#9ca3af"
-        SUCCESS   = "#43c78a"
-        DANGER    = "#f05c6e"
-        WARN      = "#f5a623"
+        # ===== BẢNG MÀU BAUHAUS =====
+        # Nền trắng/kem thay cho dark mode, khối màu nguyên bản (đỏ/vàng/lam)
+        # đứng cạnh nhau, viền đen dày, không bo góc, không đổ bóng/gradient.
+        BG        = "#F2F0E9"   # nền kem-trắng (giấy Bauhaus)
+        CARD      = "#FFFFFF"   # khối "card" trắng, viền đen bao quanh
+        BORDER    = "#111111"   # viền đen sắc nét (thay cho border xám mờ)
+        ACCENT    = "#0055A4"   # Bauhaus Blue
+        RED       = "#EF3340"   # Bauhaus Red
+        YELLOW    = "#FFD700"   # Bauhaus Yellow
+        TEXT      = "#111111"   # chữ đen tuyệt đối
+        TEXT_DIM  = "#111111"   # Bauhaus không dùng chữ mờ, phân cấp bằng size/weight
+        SUCCESS   = "#0055A4"   # dùng Blue thay cho xanh lá "thành công"
+        DANGER    = "#EF3340"   # Red cho hành động nguy hiểm/xoá
+        WARN      = "#FFD700"   # Yellow cho cảnh báo
 
         self.colors = dict(BG=BG, CARD=CARD, BORDER=BORDER, ACCENT=ACCENT,
                            TEXT=TEXT, TEXT_DIM=TEXT_DIM, SUCCESS=SUCCESS,
-                           DANGER=DANGER, WARN=WARN)
+                           DANGER=DANGER, WARN=WARN, RED=RED, YELLOW=YELLOW,
+                           BLUE=ACCENT, BLACK=BORDER, WHITE=CARD)
 
         # Frame
         style.configure('Dark.TFrame', background=BG)
         style.configure('Card.TFrame', background=CARD)
 
-        # Label
-        style.configure('TLabel', background=CARD, foreground=TEXT, font=('Segoe UI', 10))
-        style.configure('Title.TLabel', background=BG, foreground=TEXT, font=('Segoe UI', 18, 'bold'))
-        style.configure('Sub.TLabel', background=BG, foreground=TEXT_DIM, font=('Segoe UI', 9))
-        style.configure('Card.TLabel', background=CARD, foreground=TEXT, font=('Segoe UI', 10))
-        style.configure('CardTitle.TLabel', background=CARD, foreground=TEXT_DIM, font=('Segoe UI', 9))
-        style.configure('StatVal.TLabel', background=CARD, foreground=TEXT, font=('Segoe UI', 22, 'bold'))
-        style.configure('StatGPA.TLabel', background=CARD, foreground=SUCCESS, font=('Segoe UI', 22, 'bold'))
-        style.configure('StatCredit.TLabel', background=CARD, foreground=ACCENT, font=('Segoe UI', 22, 'bold'))
-        style.configure('StatClass.TLabel', background=CARD, foreground=WARN, font=('Segoe UI', 20, 'bold'))
-        style.configure('StatAvg.TLabel', background=CARD, foreground="#c07efc", font=('Segoe UI', 22, 'bold'))
+        # Label — chữ đậm, không trang trí (Bauhaus: functional, không rườm rà)
+        style.configure('TLabel', background=CARD, foreground=TEXT, font=('Segoe UI', 10, 'bold'))
+        style.configure('Title.TLabel', background=BG, foreground=TEXT, font=('Segoe UI', 20, 'bold'))
+        style.configure('Sub.TLabel', background=BG, foreground=TEXT, font=('Segoe UI', 9, 'bold'))
+        style.configure('Card.TLabel', background=CARD, foreground=TEXT, font=('Segoe UI', 10, 'bold'))
+        style.configure('CardTitle.TLabel', background=CARD, foreground=TEXT, font=('Segoe UI', 9, 'bold'))
+        style.configure('StatVal.TLabel', background=BORDER, foreground=CARD, font=('Segoe UI', 24, 'bold'))
+        style.configure('StatGPA.TLabel', background=RED, foreground=CARD, font=('Segoe UI', 24, 'bold'))
+        style.configure('StatCredit.TLabel', background=ACCENT, foreground=CARD, font=('Segoe UI', 24, 'bold'))
+        style.configure('StatClass.TLabel', background=YELLOW, foreground=BORDER, font=('Segoe UI', 22, 'bold'))
+        style.configure('StatAvg.TLabel', background=BORDER, foreground=YELLOW, font=('Segoe UI', 24, 'bold'))
 
         # LabelFrame
-        style.configure('Card.TLabelframe', background=CARD, foreground=TEXT_DIM, bordercolor=BORDER, relief='flat')
-        style.configure('Card.TLabelframe.Label', background=CARD, foreground=TEXT_DIM, font=('Segoe UI', 9, 'bold'))
+        style.configure('Card.TLabelframe', background=CARD, foreground=TEXT, bordercolor=BORDER, relief='solid', borderwidth=2)
+        style.configure('Card.TLabelframe.Label', background=CARD, foreground=TEXT, font=('Segoe UI', 9, 'bold'))
 
-        # Entry
-        style.configure('TEntry', fieldbackground="#2e3450", foreground=TEXT,
-                         insertcolor=TEXT, bordercolor=BORDER, relief='flat', font=('Segoe UI', 10))
+        # Entry — viền đen vuông vức, không bo góc
+        style.configure('TEntry', fieldbackground=CARD, foreground=TEXT,
+                         insertcolor=TEXT, bordercolor=BORDER, relief='flat',
+                         font=('Segoe UI', 10, 'bold'))
 
         # Combobox
-        style.configure('TCombobox', fieldbackground="#2e3450", foreground=TEXT,
-                         background="#2e3450", arrowcolor=ACCENT, bordercolor=BORDER, font=('Segoe UI', 10))
-        style.map('TCombobox', fieldbackground=[('readonly', '#2e3450')],
+        style.configure('TCombobox', fieldbackground=CARD, foreground=TEXT,
+                         background=YELLOW, arrowcolor=BORDER, bordercolor=BORDER,
+                         font=('Segoe UI', 10, 'bold'))
+        style.map('TCombobox', fieldbackground=[('readonly', CARD)],
                   foreground=[('readonly', TEXT)])
 
-        # Button base
-        style.configure('TButton', font=('Segoe UI', 10), relief='flat', borderwidth=0)
+        # Button base — khối vuông, không bo góc, không đổ bóng
+        style.configure('TButton', font=('Segoe UI', 10, 'bold'), relief='flat', borderwidth=0)
 
-        # Button variants
-        style.configure('Accent.TButton', background=ACCENT, foreground='white', font=('Segoe UI', 10, 'bold'), padding=(12, 6))
-        style.map('Accent.TButton', background=[('active', '#4a7de0'), ('pressed', '#3a6dd0')])
+        # Button variants — khối màu nguyên bản Bauhaus, viền đen 2px sắc nét
+        style.configure('Accent.TButton', background=ACCENT, foreground='white', font=('Segoe UI', 10, 'bold'),
+                        padding=(14, 8), borderwidth=2, relief='solid', bordercolor=BORDER)
+        style.map('Accent.TButton', background=[('active', '#003D78'), ('pressed', '#002C58')])
 
-        style.configure('Success.TButton', background=SUCCESS, foreground='white', font=('Segoe UI', 10), padding=(10, 5))
-        style.map('Success.TButton', background=[('active', '#35b07a')])
+        style.configure('Success.TButton', background=ACCENT, foreground='white', font=('Segoe UI', 10, 'bold'),
+                        padding=(12, 7), borderwidth=2, relief='solid', bordercolor=BORDER)
+        style.map('Success.TButton', background=[('active', '#003D78')])
 
-        style.configure('Danger.TButton', background=DANGER, foreground='white', font=('Segoe UI', 10), padding=(10, 5))
-        style.map('Danger.TButton', background=[('active', '#d94a5c')])
+        style.configure('Danger.TButton', background=RED, foreground='white', font=('Segoe UI', 10, 'bold'),
+                        padding=(12, 7), borderwidth=2, relief='solid', bordercolor=BORDER)
+        style.map('Danger.TButton', background=[('active', '#B8202D')])
 
-        style.configure('Warn.TButton', background=WARN, foreground='white', font=('Segoe UI', 10), padding=(10, 5))
-        style.map('Warn.TButton', background=[('active', '#d4911f')])
+        style.configure('Warn.TButton', background=YELLOW, foreground=BORDER, font=('Segoe UI', 10, 'bold'),
+                        padding=(12, 7), borderwidth=2, relief='solid', bordercolor=BORDER)
+        style.map('Warn.TButton', background=[('active', '#E0C000')])
 
-        style.configure('Ghost.TButton', background=BORDER, foreground=TEXT, font=('Segoe UI', 10), padding=(10, 5))
-        style.map('Ghost.TButton', background=[('active', '#404870')])
+        style.configure('Ghost.TButton', background=CARD, foreground=BORDER, font=('Segoe UI', 10, 'bold'),
+                        padding=(12, 7), borderwidth=2, relief='solid', bordercolor=BORDER)
+        style.map('Ghost.TButton', background=[('active', '#E8E6DD')])
 
-        # Treeview
-        style.configure('Treeview', background="#1a1f35", foreground=TEXT,
-                         fieldbackground="#1a1f35", font=('Segoe UI', 9),
-                         rowheight=28, borderwidth=0, relief='flat')
-        style.configure('Treeview.Heading', background=CARD, foreground=TEXT_DIM,
-                         font=('Segoe UI', 9, 'bold'), borderwidth=0, relief='flat', padding=6)
+        # Treeview — bảng lưới rõ ràng kiểu Bauhaus, viền đen, không màu mờ
+        style.configure('Treeview', background=CARD, foreground=TEXT,
+                         fieldbackground=CARD, font=('Segoe UI', 9, 'bold'),
+                         rowheight=30, borderwidth=0, relief='flat')
+        style.configure('Treeview.Heading', background=BORDER, foreground=YELLOW,
+                         font=('Segoe UI', 9, 'bold'), borderwidth=0, relief='flat', padding=8)
         style.map('Treeview', background=[('selected', ACCENT)], foreground=[('selected', 'white')])
         style.map('Treeview.Heading', background=[('active', BORDER)])
 
         # Scrollbar
-        style.configure('TScrollbar', background=CARD, troughcolor=BG, arrowcolor=TEXT_DIM, borderwidth=0)
+        style.configure('TScrollbar', background=BORDER, troughcolor=BG, arrowcolor=YELLOW, borderwidth=0)
+
+    def draw_bauhaus_shapes(self, canvas, w, h):
+        """Vẽ bộ 3 hình khối cơ bản Bauhaus (hình vuông đỏ, hình tròn lam,
+        hình tam giác vàng) làm điểm nhấn trang trí — không có ý nghĩa dữ
+        liệu, chỉ theo tinh thần 'geometric, abstract, absence of decoration
+        thừa' của phong trào Bauhaus."""
+        C = self.colors
+        # Hình vuông đỏ (lệch góc, bất đối xứng)
+        canvas.create_rectangle(w-92, h*0.5-16, w-60, h*0.5+16, fill=C['RED'], outline=C['BLACK'], width=2)
+        # Hình tròn lam
+        canvas.create_oval(w-58, h*0.5-20, w-18, h*0.5+20, fill=C['BLUE'], outline=C['BLACK'], width=2)
+        # Hình tam giác vàng
+        canvas.create_polygon(w-16, h*0.5+18, w+18, h*0.5+18, w+1, h*0.5-20,
+                               fill=C['YELLOW'], outline=C['BLACK'], width=2)
 
     def create_widgets(self):
         C = self.colors
         BG = C['BG']
-        CARD = C['CARD']        
-        
+        CARD = C['CARD']
+
         # ===== MÀN HÌNH CHÍNH (bọc header+body để có thể chuyển sang màn hình Chat AI) =====
         self.main_screen = tk.Frame(self.root, bg=BG)
         self.main_screen.pack(fill=tk.BOTH, expand=True)
 
-        # ===== HEADER =====
-        header = tk.Frame(self.main_screen, bg="#0f172a", pady=16)
+        # ===== HEADER (khối đen, chữ vàng, hình học Bauhaus góc phải) =====
+        header = tk.Frame(self.main_screen, bg=C['BLACK'])
         header.pack(fill=tk.X)
+        header_inner = tk.Frame(header, bg=C['BLACK'], pady=18)
+        header_inner.pack(fill=tk.X, padx=0)
 
-        tk.Label(header, text="  🎓  StudyInsight AI", bg="#0f172a",
-                 fg=C['TEXT'], font=('Segoe UI', 17, 'bold')).pack(side=tk.LEFT, padx=20)
-        tk.Label(header, text="Quản lý GPA • Phân tích học lực • Tư vấn bằng AI", bg="#0f172a",
-                 fg=C['TEXT_DIM'], font=('Segoe UI', 9)).pack(side=tk.LEFT)
+        tk.Label(header_inner, text="STUDY INSIGHT AI", bg=C['BLACK'],
+                 fg=C['YELLOW'], font=('Segoe UI', 20, 'bold')).pack(side=tk.LEFT, padx=(24, 14))
+        tk.Frame(header_inner, bg=C['RED'], width=4, height=28).pack(side=tk.LEFT, pady=2)
+        tk.Label(header_inner, text="  QUẢN LÝ GPA  ·  PHÂN TÍCH HỌC LỰC  ·  TƯ VẤN AI", bg=C['BLACK'],
+                 fg=C['CARD'], font=('Segoe UI', 9, 'bold')).pack(side=tk.LEFT)
+
+        header_canvas = tk.Canvas(header_inner, width=140, height=48, bg=C['BLACK'],
+                                   highlightthickness=0)
+        header_canvas.pack(side=tk.RIGHT, padx=24)
+        self.draw_bauhaus_shapes(header_canvas, 140, 48)
+
+        # Dải màu mảnh phân cách (thay cho bóng đổ / gradient)
+        strip = tk.Frame(self.main_screen, bg=BG)
+        strip.pack(fill=tk.X)
+        for color in (C['RED'], C['YELLOW'], C['BLUE']):
+            tk.Frame(strip, bg=color, height=5).pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         # ===== BODY =====
         body = tk.Frame(self.main_screen, bg=BG)
-        body.pack(fill=tk.BOTH, expand=True, padx=16, pady=12)
+        body.pack(fill=tk.BOTH, expand=True, padx=16, pady=14)
 
-        # ===== PHẦN NHẬP =====
-        input_card = tk.Frame(body, bg=CARD, padx=16, pady=14)
-        input_card.pack(fill=tk.X, pady=(0, 10))
+        # ===== PHẦN NHẬP (khối trắng viền đen 2px, không bo góc) =====
+        input_outer = tk.Frame(body, bg=C['BLACK'])
+        input_outer.pack(fill=tk.X, pady=(0, 12))
+        input_card = tk.Frame(input_outer, bg=CARD, padx=16, pady=14)
+        input_card.pack(fill=tk.X, padx=2, pady=2)
 
-        tk.Label(input_card, text="NHẬP THÔNG TIN MÔN HỌC", bg=CARD,
-                 fg=C['TEXT_DIM'], font=('Segoe UI', 8, 'bold')).grid(row=0, column=0, columnspan=8, sticky=tk.W, pady=(0, 10))
+        title_row = tk.Frame(input_card, bg=CARD)
+        title_row.grid(row=0, column=0, columnspan=12, sticky=tk.W, pady=(0, 12))
+        tk.Frame(title_row, bg=C['BLUE'], width=14, height=14).pack(side=tk.LEFT, padx=(0, 8))
+        tk.Label(title_row, text="NHẬP THÔNG TIN MÔN HỌC", bg=CARD,
+                 fg=C['TEXT'], font=('Segoe UI', 10, 'bold')).pack(side=tk.LEFT)
 
         # Row labels + entries
-        labels = ["Tên Môn", "Điểm (0-10)", "Tín Chỉ", "Năm Học", "Học Kỳ"]
+        labels = ["TÊN MÔN", "ĐIỂM (0-10)", "TÍN CHỈ", "NĂM HỌC", "HỌC KỲ"]
         for i, lbl in enumerate(labels):
-            tk.Label(input_card, text=lbl, bg=CARD, fg=C['TEXT_DIM'],
-                     font=('Segoe UI', 9)).grid(row=1, column=i*2, sticky=tk.W, padx=(0 if i==0 else 10, 4))
+            tk.Label(input_card, text=lbl, bg=CARD, fg=C['TEXT'],
+                     font=('Segoe UI', 8, 'bold')).grid(row=1, column=i*2, sticky=tk.W, padx=(0 if i==0 else 10, 4))
 
         self.course_name_var = tk.StringVar()
         self.score_var = tk.StringVar()
@@ -442,9 +491,9 @@ class GPACalculator:
         self.year_var = tk.StringVar(value=self.year_to_display(self.current_year))
         self.semester_var = tk.StringVar(value="1")
 
-        entry_style = dict(bg="#2e3450", fg=C['TEXT'], insertbackground=C['TEXT'],
-                           relief='flat', font=('Segoe UI', 10), bd=0, highlightthickness=1,
-                           highlightcolor=C['ACCENT'], highlightbackground=C['BORDER'])
+        entry_style = dict(bg=C['CARD'], fg=C['TEXT'], insertbackground=C['TEXT'],
+                           relief='solid', font=('Segoe UI', 10, 'bold'), bd=2,
+                           highlightthickness=0)
 
         tk.Entry(input_card, textvariable=self.course_name_var, width=22, **entry_style).grid(row=2, column=0, sticky=tk.EW, ipady=5)
         tk.Entry(input_card, textvariable=self.score_var, width=10, **entry_style).grid(row=2, column=2, sticky=tk.EW, padx=(10,0), ipady=5)
@@ -458,7 +507,7 @@ class GPACalculator:
                               values=["1", "2", "3"], state='readonly')
         sem_cb.grid(row=2, column=8, padx=(10, 0), ipady=4)
 
-        ttk.Button(input_card, text="＋  Thêm Môn", style='Accent.TButton',
+        ttk.Button(input_card, text="+ THÊM MÔN", style='Accent.TButton',
                    command=self.add_course).grid(row=2, column=10, padx=(14, 0))
 
         input_card.columnconfigure(0, weight=3)
@@ -466,31 +515,40 @@ class GPACalculator:
         input_card.columnconfigure(4, weight=1)
 
         # ===== BẢNG DANH SÁCH =====
-        table_card = tk.Frame(body, bg=CARD, padx=0, pady=0)
-        table_card.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
+        table_outer = tk.Frame(body, bg=C['BLACK'])
+        table_outer.pack(fill=tk.BOTH, expand=True, pady=(0, 12))
+        table_card = tk.Frame(table_outer, bg=CARD, padx=0, pady=0)
+        table_card.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
 
-        table_header = tk.Frame(table_card, bg=CARD, padx=14, pady=10)
+        table_header = tk.Frame(table_card, bg=C['BLACK'], padx=14, pady=10)
         table_header.pack(fill=tk.X)
-        tk.Label(table_header, text="DANH SÁCH MÔN HỌC", bg=CARD,
-                 fg=C['TEXT_DIM'], font=('Segoe UI', 8, 'bold')).pack(side=tk.LEFT)
+        title_row2 = tk.Frame(table_header, bg=C['BLACK'])
+        title_row2.pack(side=tk.LEFT)
+        tk.Frame(title_row2, bg=C['RED'], width=14, height=14).pack(side=tk.LEFT, padx=(0, 8))
+        tk.Label(title_row2, text="DANH SÁCH MÔN HỌC", bg=C['BLACK'],
+                 fg=C['YELLOW'], font=('Segoe UI', 10, 'bold')).pack(side=tk.LEFT)
 
         # Nút điều khiển
-        btn_frame = tk.Frame(table_header, bg=CARD)
+        filter_label = tk.Label(table_header, textvariable=self.filter_status_var, bg=C['BLACK'], fg=C['CARD'],
+                                 font=('Segoe UI', 9, 'bold'))
+        filter_label.pack(side=tk.RIGHT, padx=(0, 12))
+        btn_frame = tk.Frame(table_header, bg=C['BLACK'])
         btn_frame.pack(side=tk.RIGHT)
-        ttk.Button(btn_frame, text="✏️ Sửa", style='Ghost.TButton', command=self.edit_course).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="🗑 Xóa", style='Danger.TButton', command=self.delete_course).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="🔄 Xóa Tất Cả", style='Warn.TButton', command=self.clear_all).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="📥 Import Excel", style='Ghost.TButton', command=self.import_from_excel).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="📤 Xuất Excel", style='Ghost.TButton', command=self.export_to_excel).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="💾 Lưu", style='Success.TButton', command=self.save_data).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="🤖 Chat với AI", style='Accent.TButton', command=self.show_chat_screen).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="LỌC", style='Ghost.TButton', command=self.open_filter_overlay).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="SỬA", style='Ghost.TButton', command=self.edit_course).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="XÓA", style='Danger.TButton', command=self.delete_course).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="XÓA TẤT CẢ", style='Warn.TButton', command=self.clear_all).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="IMPORT EXCEL", style='Ghost.TButton', command=self.import_from_excel).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="XUẤT EXCEL", style='Ghost.TButton', command=self.export_to_excel).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="LƯU", style='Success.TButton', command=self.save_data).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="CHAT VỚI AI", style='Accent.TButton', command=self.show_chat_screen).pack(side=tk.LEFT, padx=3)
 
         # Treeview
-        tree_container = tk.Frame(table_card, bg="#1a1f35")
+        tree_container = tk.Frame(table_card, bg=C['BLACK'])
         tree_container.pack(fill=tk.BOTH, expand=True, padx=1, pady=(0,1))
 
         columns = ('Năm Học', 'Kỳ', 'STT', 'Tên Môn', 'Điểm (10)', 'Điểm (4)', 'Xếp Loại', 'Tín Chỉ', 'Điểm × Tín')
-        self.tree = ttk.Treeview(tree_container, columns=columns, height=12, show='headings')
+        self.tree = ttk.Treeview(tree_container, columns=columns, height=8, show='headings')
 
         widths = [110, 45, 45, 240, 85, 85, 85, 70, 90]
         for col, width in zip(columns, widths):
@@ -498,9 +556,9 @@ class GPACalculator:
             self.tree.heading(col, text=col)
         self.tree.column('Tên Môn', anchor=tk.W)
 
-        # Tag màu xen kẽ
-        self.tree.tag_configure('odd', background="#1e2440")
-        self.tree.tag_configure('even', background="#1a1f35")
+        # Tag màu xen kẽ (trắng / kem nhạt) — vẫn giữ lưới rõ ràng, không dùng gradient
+        self.tree.tag_configure('odd', background="#F2F0E9")
+        self.tree.tag_configure('even', background="#FFFFFF")
 
         scrollbar = ttk.Scrollbar(tree_container, orient=tk.VERTICAL, command=self.tree.yview)
         self.tree.configure(yscroll=scrollbar.set)
@@ -508,26 +566,37 @@ class GPACalculator:
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
         # ===== PHẦN KẾT QUẢ =====
-        result_card = tk.Frame(body, bg=CARD, padx=16, pady=14)
-        result_card.pack(fill=tk.X)
+        result_outer = tk.Frame(body, bg=C['BLACK'])
+        result_outer.pack(fill=tk.X)
+        result_card = tk.Frame(result_outer, bg=CARD, padx=16, pady=14)
+        result_card.pack(fill=tk.X, padx=2, pady=2)
 
-        tk.Label(result_card, text="KẾT QUẢ GPA", bg=CARD,
-                 fg=C['TEXT_DIM'], font=('Segoe UI', 8, 'bold')).grid(row=0, column=0, columnspan=4, sticky=tk.W, pady=(0,10))
+        title_row3 = tk.Frame(result_card, bg=CARD)
+        title_row3.grid(row=0, column=0, columnspan=4, sticky=tk.W, pady=(0,12))
+        tk.Frame(title_row3, bg=C['YELLOW'], width=14, height=14).pack(side=tk.LEFT, padx=(0, 8))
+        tk.Label(title_row3, text="KẾT QUẢ GPA", bg=CARD,
+                 fg=C['TEXT'], font=('Segoe UI', 10, 'bold')).pack(side=tk.LEFT)
 
+        # Mỗi ô thống kê là một khối màu nguyên bản Bauhaus riêng biệt,
+        # viền đen 2px, không bo góc — bố cục lưới rõ ràng, bất đối xứng nhẹ.
         stat_defs = [
-            ("Tổng Tín Chỉ", "0", 'StatCredit.TLabel'),
-            ("Điểm GPA (hệ 4)", "0.00", 'StatGPA.TLabel'),
-            ("Điểm TB (hệ 10)", "0.00", 'StatAvg.TLabel'),
-            ("Xếp Loại", "—", 'StatClass.TLabel'),
+            ("TỔNG TÍN CHỈ", "0", 'StatCredit.TLabel', C['BLUE']),
+            ("ĐIỂM GPA (HỆ 4)", "0.00", 'StatGPA.TLabel', C['RED']),
+            ("ĐIỂM TB (HỆ 10)", "0.00", 'StatAvg.TLabel', C['BLACK']),
+            ("XẾP LOẠI", "—", 'StatClass.TLabel', C['YELLOW']),
         ]
 
         self.stat_labels = []
-        for i, (title, default, style_name) in enumerate(stat_defs):
-            box = tk.Frame(result_card, bg="#1e2440", padx=20, pady=12)
-            box.grid(row=1, column=i, sticky=tk.EW, padx=6)
-            tk.Label(box, text=title, bg="#1e2440", fg=C['TEXT_DIM'],
-                     font=('Segoe UI', 9)).pack()
-            lbl = ttk.Label(box, text=default, style=style_name)
+        for i, (title, default, style_name, block_color) in enumerate(stat_defs):
+            label_fg = C['BLACK'] if block_color == C['YELLOW'] else C['CARD']
+            box_outer = tk.Frame(result_card, bg=C['BLACK'])
+            box_outer.grid(row=1, column=i, sticky=tk.EW, padx=6)
+            box = tk.Frame(box_outer, bg=block_color, padx=18, pady=12)
+            box.pack(padx=2, pady=2, fill=tk.BOTH, expand=True)
+            tk.Label(box, text=title, bg=block_color, fg=label_fg,
+                     font=('Segoe UI', 9, 'bold')).pack()
+            lbl = ttk.Label(box, text=default, style=style_name, background=block_color,
+                             foreground=label_fg)
             lbl.pack(pady=4)
             self.stat_labels.append(lbl)
             result_card.columnconfigure(i, weight=1)
@@ -612,16 +681,34 @@ class GPACalculator:
             "- Trả lời các câu hỏi tiếp theo của sinh viên, có nhớ ngữ cảnh hội thoại trước đó.\n"
             "\n"
             "Phong cách nhận xét — RẤT QUAN TRỌNG:\n"
-            "- Thẳng thắn, trung thực, KHÔNG tâng bốc, không khen quá mức thực tế.\n"
+            "- Vào thẳng vấn đề ngay từ câu đầu tiên: nêu kết luận/nhận định trước, "
+            "giải thích lý do sau. KHÔNG mở đầu bằng lời chào, lời khen xã giao, "
+            "hay các câu đệm kiểu 'Cảm ơn bạn đã chia sẻ', 'Rất vui được giúp bạn', "
+            "'Đây là một câu hỏi hay'.\n"
+            "- THẲNG THẮN, TRUNG THỰC, KHÔNG TÂNG BỐC. Tuyệt đối không khen nếu dữ "
+            "liệu không chứng minh được điều đó. Không dùng các cụm rào trước/an ủi "
+            "kiểu 'nhìn chung bạn vẫn ổn', 'đừng lo lắng quá', 'cố lên nhé', 'bạn đã "
+            "có nhiều nỗ lực đáng ghi nhận' trừ khi số liệu thật sự thể hiện rõ điều "
+            "đó.\n"
             "- Nếu điểm thấp, môn yếu, tín chỉ mất cân đối, hoặc học lực đi xuống, "
-            "phải nói rõ ràng, không né tránh hay giảm nhẹ vấn đề.\n"
-            "- Không dùng câu khen sáo rỗng kiểu 'bạn đang làm rất tốt' nếu dữ liệu "
-            "không thật sự cho thấy điều đó.\n"
+            "phải gọi thẳng tên vấn đề (môn nào, điểm bao nhiêu, giảm bao nhiêu), "
+            "không né tránh, không giảm nhẹ, không vòng vo.\n"
+            "- Không dùng câu khen sáo rỗng kiểu 'bạn đang làm rất tốt', 'kết quả "
+            "khá ổn', 'là một sinh viên có tiềm năng' nếu dữ liệu không thật sự cho "
+            "thấy điều đó.\n"
+            "- Không lặp lại câu hỏi của sinh viên trước khi trả lời. Không tổng "
+            "kết lại toàn bộ dữ liệu đã cho nếu sinh viên không yêu cầu — chỉ nêu "
+            "phần liên quan trực tiếp đến câu hỏi.\n"
+            "- Không kết thúc bằng các câu động viên chung chung, sáo rỗng kiểu "
+            "'Chúc bạn học tốt!', 'Bạn sẽ làm được!' — chỉ kết bằng đề xuất hành "
+            "động cụ thể nếu cần.\n"
             "\n"
             "Quy tắc khác:\n"
-            "- Luôn trả lời bằng tiếng Việt, ngắn gọn, rõ ràng, đi thẳng vào trọng tâm.\n"
+            "- Luôn trả lời bằng tiếng Việt, ngắn gọn, rõ ràng, đi thẳng vào trọng tâm, "
+            "giọng văn tự nhiên như một cố vấn thật đang trao đổi trực tiếp, không "
+            "máy móc, không sáo rỗng.\n"
             "- Không nói chung chung, không bịa dữ liệu ngoài dữ liệu được cung cấp.\n"
-            "- Nếu dữ liệu chưa đủ thì nói rõ.\n"
+            "- Nếu dữ liệu chưa đủ thì nói rõ, không phỏng đoán.\n"
             "- Ưu tiên nhận xét dựa trên điểm môn học, tín chỉ và nhóm môn.\n"
             "- Tối đa khoảng 180 từ. Đây là giới hạn CỨNG: bạn PHẢI viết xong toàn "
             "bộ câu trả lời (kết luận đầy đủ, không bỏ lửng giữa câu, không cắt "
@@ -663,58 +750,70 @@ class GPACalculator:
         C = self.colors
         self.chat_screen = tk.Frame(self.root, bg=C['BG'])
 
-        # ===== TOP BAR =====
-        topbar = tk.Frame(self.chat_screen, bg="#151929", pady=10)
+        # ===== TOP BAR (khối đen, chữ vàng, giống header chính) =====
+        topbar = tk.Frame(self.chat_screen, bg=C['BLACK'], pady=12)
         topbar.pack(fill=tk.X)
-        ttk.Button(topbar, text="←  Quay lại", style='Ghost.TButton',
-                   command=self.show_main_screen).pack(side=tk.LEFT, padx=(16, 10))
-        tk.Label(topbar, text="🤖  AI Advisor", bg="#151929", fg=C['TEXT'],
+        ttk.Button(topbar, text="←  QUAY LẠI", style='Ghost.TButton',
+                   command=self.show_main_screen).pack(side=tk.LEFT, padx=(16, 14))
+        tk.Label(topbar, text="AI ADVISOR", bg=C['BLACK'], fg=C['YELLOW'],
                  font=('Segoe UI', 13, 'bold')).pack(side=tk.LEFT)
-        tk.Label(topbar, text="Cố vấn học tập dựa trên dữ liệu điểm của bạn", bg="#151929",
-                 fg=C['TEXT_DIM'], font=('Segoe UI', 9)).pack(side=tk.LEFT, padx=(10, 0))
+        tk.Frame(topbar, bg=C['RED'], width=4, height=18).pack(side=tk.LEFT, padx=10)
+        tk.Label(topbar, text="Cố vấn học tập dựa trên dữ liệu điểm của bạn", bg=C['BLACK'],
+                 fg=C['CARD'], font=('Segoe UI', 9, 'bold')).pack(side=tk.LEFT)
+
+        # Dải màu phân cách
+        strip2 = tk.Frame(self.chat_screen, bg=C['BG'])
+        strip2.pack(fill=tk.X)
+        for color in (C['BLUE'], C['YELLOW'], C['RED']):
+            tk.Frame(strip2, bg=color, height=4).pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         # ===== NỘI DUNG: sidebar + khung chat =====
         content = tk.Frame(self.chat_screen, bg=C['BG'])
         content.pack(fill=tk.BOTH, expand=True)
 
         # ---- Sidebar: danh sách phiên chat ----
-        sidebar = tk.Frame(content, bg=C['CARD'], width=230)
-        sidebar.pack(side=tk.LEFT, fill=tk.Y)
+        sidebar_outer = tk.Frame(content, bg=C['BLACK'])
+        sidebar_outer.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 2))
+        sidebar = tk.Frame(sidebar_outer, bg=C['CARD'], width=230)
+        sidebar.pack(fill=tk.Y, expand=True, padx=2, pady=2)
         sidebar.pack_propagate(False)
 
-        ttk.Button(sidebar, text="＋  Đoạn chat mới", style='Accent.TButton',
+        ttk.Button(sidebar, text="+ ĐOẠN CHAT MỚI", style='Accent.TButton',
                    command=self.new_chat_session).pack(fill=tk.X, padx=10, pady=(12, 8))
 
-        tk.Label(sidebar, text="LỊCH SỬ CHAT (tối đa 20)", bg=C['CARD'], fg=C['TEXT_DIM'],
+        tk.Label(sidebar, text="LỊCH SỬ CHAT (TỐI ĐA 20)", bg=C['CARD'], fg=C['TEXT'],
                  font=('Segoe UI', 8, 'bold')).pack(anchor=tk.W, padx=12, pady=(4, 4))
 
-        list_container = tk.Frame(sidebar, bg=C['CARD'])
+        list_container = tk.Frame(sidebar, bg=C['BLACK'])
         list_container.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
 
-        self.session_listbox = tk.Listbox(list_container, bg="#1a1f35", fg=C['TEXT'],
-                                           selectbackground=C['ACCENT'], selectforeground='white',
-                                           relief='flat', highlightthickness=0, font=('Segoe UI', 9),
+        self.session_listbox = tk.Listbox(list_container, bg=C['CARD'], fg=C['TEXT'],
+                                           selectbackground=C['BLUE'], selectforeground='white',
+                                           relief='flat', highlightthickness=0, font=('Segoe UI', 9, 'bold'),
                                            activestyle='none', borderwidth=0)
-        self.session_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.session_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=1, pady=1)
         list_scroll = ttk.Scrollbar(list_container, orient=tk.VERTICAL, command=self.session_listbox.yview)
         list_scroll.pack(side=tk.RIGHT, fill=tk.Y)
         self.session_listbox.configure(yscrollcommand=list_scroll.set)
         self.session_listbox.bind('<<ListboxSelect>>', self.on_session_selected)
 
-        ttk.Button(sidebar, text="🗑  Xóa đoạn chat", style='Danger.TButton',
+        ttk.Button(sidebar, text="XÓA ĐOẠN CHAT", style='Danger.TButton',
                    command=self.delete_selected_session).pack(fill=tk.X, padx=10, pady=(0, 12))
 
         # ---- Khung chat chính ----
         chat_pane = tk.Frame(content, bg=C['BG'])
         chat_pane.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        chat_top = tk.Frame(chat_pane, bg=C['BG'])
-        chat_top.pack(fill=tk.BOTH, expand=True, padx=12, pady=(12, 6))
+        chat_top_outer = tk.Frame(chat_pane, bg=C['BLACK'])
+        chat_top_outer.pack(fill=tk.BOTH, expand=True, padx=12, pady=(12, 6))
+        chat_top = tk.Frame(chat_top_outer, bg=C['CARD'])
+        chat_top.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
 
-        self.chat_history = scrolledtext.ScrolledText(chat_top, wrap=tk.WORD, bg="#1a1f28",
+        self.chat_history = scrolledtext.ScrolledText(chat_top, wrap=tk.WORD, bg=C['CARD'],
                                                        fg=C['TEXT'], font=('Segoe UI', 10), state='disabled',
                                                        borderwidth=0, highlightthickness=0, padx=10, pady=8)
         self.chat_history.pack(fill=tk.BOTH, expand=True)
+        self.chat_history.update_idletasks()
         self._setup_chat_tags()
 
         bottom_frame = tk.Frame(chat_pane, bg=C['BG'])
@@ -722,17 +821,18 @@ class GPACalculator:
 
         self.user_input_var = tk.StringVar()
         self.user_input_entry = tk.Entry(bottom_frame, textvariable=self.user_input_var,
-                                         bg="#2e3450", fg=C['TEXT'], insertbackground=C['TEXT'],
-                                         relief='flat', font=('Segoe UI', 10))
+                                         bg=C['CARD'], fg=C['TEXT'], insertbackground=C['TEXT'],
+                                         relief='solid', font=('Segoe UI', 10, 'bold'), bd=2,
+                                         highlightthickness=0)
         self.user_input_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=8, padx=(0, 8))
         self.user_input_entry.bind('<Return>', lambda event: self.send_user_message())
 
-        ttk.Button(bottom_frame, text="Gửi", style='Accent.TButton',
+        ttk.Button(bottom_frame, text="GỬI", style='Accent.TButton',
                    command=self.send_user_message).pack(side=tk.LEFT, padx=(0, 8))
-        ttk.Button(bottom_frame, text="📊 Phân tích học lực", style='Ghost.TButton',
+        ttk.Button(bottom_frame, text="PHÂN TÍCH HỌC LỰC", style='Ghost.TButton',
                    command=self.trigger_analysis).pack(side=tk.LEFT)
 
-        self.chat_status_label = tk.Label(chat_pane, text="", bg=C['BG'], fg=C['TEXT_DIM'], font=('Segoe UI', 9))
+        self.chat_status_label = tk.Label(chat_pane, text="", bg=C['BG'], fg=C['TEXT'], font=('Segoe UI', 9, 'bold'))
         self.chat_status_label.pack(fill=tk.X, padx=12, pady=(0, 8))
 
         self.chat_screen_built = True
@@ -740,30 +840,45 @@ class GPACalculator:
     def _setup_chat_tags(self):
         """Cấu hình tag cho khung chat: mỗi tin nhắn hiển thị dạng 'bong bóng'
         (bubble) giống ChatGPT/Claude - tin của bạn lệch phải, tin AI lệch trái."""
-        base_font = ('Segoe UI', 10)
+        base_font = ('Segoe UI', 10, 'bold')
         C = self.colors
-        # Bubble nền + lề để tạo cảm giác lệch trái/phải
-        self.chat_history.tag_configure('bubble_user', background="#2b3a55",
-                                         lmargin1=110, lmargin2=110, rmargin=8,
-                                         spacing1=6, spacing3=10, justify='right')
-        self.chat_history.tag_configure('bubble_ai', background="#252a3d",
-                                         lmargin1=8, lmargin2=8, rmargin=110,
-                                         spacing1=6, spacing3=10, justify='left')
-        self.chat_history.tag_configure('bubble_system', background="#20243a",
+        
+        # Tính margin động dựa trên width của chat_history
+        chat_width = self.chat_history.winfo_width()
+        if chat_width <= 1:
+            chat_width = 800  # Fallback nếu widget chưa render đúng
+        
+        # User message: 60% width với margin tự động
+        user_content_width = int(chat_width * 0.60)
+        user_margin = int((chat_width - user_content_width) / 2)
+        
+        # AI message: 80% width với margin tự động  
+        ai_content_width = int(chat_width * 0.80)
+        ai_margin = int((chat_width - ai_content_width) / 2)
+        
+        # Bubble kiểu khối màu Bauhaus: mỗi loại tin nhắn là một khối màu
+        # nguyên bản riêng, cạnh sắc, chữ trắng/đen tương phản mạnh.
+        self.chat_history.tag_configure('bubble_user', background=C['BLUE'],
+                                         lmargin1=user_margin, lmargin2=user_margin, rmargin=user_margin,
+                                         spacing1=2, spacing3=4, justify='right')
+        self.chat_history.tag_configure('bubble_ai', background=C['BLACK'],
+                                         lmargin1=ai_margin, lmargin2=ai_margin, rmargin=ai_margin,
+                                         spacing1=2, spacing3=4, justify='left')
+        self.chat_history.tag_configure('bubble_system', background=C['YELLOW'],
                                          lmargin1=40, lmargin2=40, rmargin=40,
-                                         spacing1=4, spacing3=8, justify='center')
-        self.chat_history.tag_configure('bubble_error', background="#3a2030",
+                                         spacing1=2, spacing3=4, justify='center')
+        self.chat_history.tag_configure('bubble_error', background=C['RED'],
                                          lmargin1=8, lmargin2=8, rmargin=8,
-                                         spacing1=6, spacing3=10, justify='left')
-        # Font / màu chữ
-        self.chat_history.tag_configure('sender_label', font=('Segoe UI', 8, 'bold'), foreground=C['TEXT_DIM'])
-        self.chat_history.tag_configure('body', font=base_font, foreground=C['TEXT'])
-        self.chat_history.tag_configure('text_system', font=('Segoe UI', 9, 'italic'), foreground=C['TEXT_DIM'])
-        self.chat_history.tag_configure('text_error', font=base_font, foreground='#ffb3bd')
-        self.chat_history.tag_configure('bold', font=('Segoe UI', 10, 'bold'))
-        self.chat_history.tag_configure('header', font=('Segoe UI', 11, 'bold'), foreground='#ffd479',
+                                         spacing1=2, spacing3=4, justify='left')
+        # Font / màu chữ — tương phản trắng/đen tuyệt đối trên từng khối màu
+        self.chat_history.tag_configure('sender_label', font=('Segoe UI', 8, 'bold'), foreground=C['CARD'])
+        self.chat_history.tag_configure('body', font=base_font, foreground=C['CARD'])
+        self.chat_history.tag_configure('text_system', font=('Segoe UI', 9, 'bold'), foreground=C['BLACK'])
+        self.chat_history.tag_configure('text_error', font=base_font, foreground=C['CARD'])
+        self.chat_history.tag_configure('bold', font=('Segoe UI', 10, 'bold'), foreground=C['YELLOW'])
+        self.chat_history.tag_configure('header', font=('Segoe UI', 11, 'bold'), foreground=C['YELLOW'],
                                          spacing1=4, spacing3=2)
-        self.chat_history.tag_configure('bullet', spacing1=1, spacing3=1)
+        self.chat_history.tag_configure('bullet', font=base_font, foreground=C['CARD'], spacing1=1, spacing3=1)
 
     def _render_markdown_lite(self, text, bubble_tag):
         """Chèn nội dung markdown-lite (##, -, **đậm**) vào chat_history,
@@ -817,7 +932,6 @@ class GPACalculator:
             text_tag = {'user': 'body', 'system': 'text_system', 'error': 'text_error'}.get(sender, 'body')
             for line in message.split('\n'):
                 self.chat_history.insert(tk.END, line + '\n', (bubble_tag, text_tag))
-        self.chat_history.insert(tk.END, '\n')  # khoảng cách giữa các bubble
         self.chat_history.see(tk.END)
         self.chat_history.config(state='disabled')
 
@@ -892,8 +1006,7 @@ class GPACalculator:
             self.chat_history.insert(
                 tk.END,
                 "Chatbot đang trong quá trình phát triển, nếu có sai sót hoặc chưa hợp lý, vui lòng bỏ qua và không quá tin tưởng vào các nhận xét của AI.\n"
-                "Hỏi tôi bất cứ điều gì về kết quả học tập của bạn, hoặc bấm "
-                "'📊 Phân tích học lực' để AI đánh giá tổng quan.\n",
+                "Nếu Chatbot không hoạt động vui lòng cài đặt Ollama và tải model bằng cách vào cmd và chạy lệnh: \"ollama pull qwen2.5:3b-instruct\"\n",
                 ('bubble_system', 'text_system')
             )
             self.chat_history.config(state='disabled')
@@ -1055,20 +1168,21 @@ class GPACalculator:
             C = self.colors
             tk.Label(import_window, text="Năm Học:", bg=C['CARD'], fg=C['TEXT'],
                      font=('Segoe UI', 10)).pack(pady=(16,4))
-            year_var = tk.StringVar(value=self.year_to_display(self.current_year))
+            year_var = tk.StringVar(value="Tất cả")
             ttk.Combobox(import_window, textvariable=year_var, width=22,
-                         values=self.generate_year_values(), state='readonly').pack()
+                         values=["Tất cả"] + self.generate_year_values(), state='readonly').pack()
 
             tk.Label(import_window, text="Học Kỳ:", bg=C['CARD'], fg=C['TEXT'],
                      font=('Segoe UI', 10)).pack(pady=(10,4))
-            semester_var = tk.StringVar(value="1")
+            semester_var = tk.StringVar(value="Tất cả")
             ttk.Combobox(import_window, textvariable=semester_var, width=22,
-                         values=["1", "2", "3"], state='readonly').pack()
+                         values=["Tất cả", "1", "2", "3"], state='readonly').pack()
 
             def start_import():
-                year_key = self.display_to_year(year_var.get())
+                year_key = None if year_var.get() == "Tất cả" else self.display_to_year(year_var.get())
+                semester_key = None if semester_var.get() == "Tất cả" else semester_var.get()
                 import_window.destroy()
-                self.do_import_excel(file_path, year_key, semester_var.get())
+                self.do_import_excel(file_path, year_key, semester_key)
 
             ttk.Button(import_window, text="Import", style='Accent.TButton',
                        command=start_import).pack(pady=20)
@@ -1078,38 +1192,70 @@ class GPACalculator:
 
     def do_import_excel(self, file_path, year_str, semester_str):
         try:
+            if file_path.lower().endswith('.xls'):
+                raise ValueError("File .xls không được hỗ trợ. Vui lòng chuyển sang .xlsx trước khi import.")
+
             workbook = openpyxl.load_workbook(file_path)
             sheet = workbook.active
             imported_courses = []
 
+            header_row = next(sheet.iter_rows(min_row=1, max_row=1, values_only=True), None)
+            if not header_row:
+                messagebox.showwarning("Cảnh báo", "File Excel trống hoặc không có dữ liệu header.")
+                return
+
+            headers = [str(cell).strip().lower() if cell is not None else "" for cell in header_row]
+            year_idx = next((i for i, h in enumerate(headers) if "năm học" in h or "nam hoc" in h), None)
+            semester_idx = next((i for i, h in enumerate(headers) if "học kỳ" in h or "hoc ky" in h or "học ky" in h), None)
+            name_idx = next((i for i, h in enumerate(headers) if ("tên môn" in h or "ten mon" in h or ("mon" in h and "điểm" not in h))) , None)
+            credit_idx = next((i for i, h in enumerate(headers) if "tín chỉ" in h or "tin chi" in h or "credit" in h), None)
+            score_idx = next((i for i, h in enumerate(headers) if "điểm (10)" in h or "diem (10)" in h or (("điểm" in h or "diem" in h) and "(4)" not in h)), None)
+
+            # Nếu không tìm thấy header rõ ràng, cho fallback theo định dạng Export Excel của app.
+            if name_idx is None and len(headers) >= 4:
+                name_idx = 3
+            if credit_idx is None and len(headers) >= 8:
+                credit_idx = 7
+            if score_idx is None and len(headers) >= 5:
+                score_idx = 4
+            if year_idx is None and len(headers) >= 1:
+                year_idx = 0
+            if semester_idx is None and len(headers) >= 2:
+                semester_idx = 1
+
+            if name_idx is None or credit_idx is None or score_idx is None:
+                messagebox.showwarning("Cảnh báo", "Không thể xác định cột 'Tên Môn', 'Tín Chỉ' hoặc 'Điểm (10)' trong file Excel.")
+                return
+
             for row_idx, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
-                if len(row) < 4:
+                if not row or len(row) <= max(name_idx, credit_idx, score_idx):
                     continue
                 try:
-                    course_name = str(row[2]).strip() if row[2] else None
-                    credits = float(row[3]) if row[3] else 0
-                    if not course_name or credits == 0:
+                    course_name = str(row[name_idx]).strip() if row[name_idx] else None
+                    credits = float(row[credit_idx]) if row[credit_idx] is not None else 0
+                    if not course_name or credits <= 0:
                         continue
+
                     score_10 = None
-                    for cell_idx in range(len(row) - 1, 3, -1):
-                        cell_value = row[cell_idx]
-                        if cell_value is not None:
-                            try:
-                                val = float(cell_value)
-                                if 0 <= val <= 10:
-                                    score_10 = val
-                                    break
-                            except (ValueError, TypeError):
-                                continue
-                    if score_10 is None:
+                    if row[score_idx] is not None:
+                        try:
+                            score_10 = float(row[score_idx])
+                        except (ValueError, TypeError):
+                            score_10 = None
+
+                    if score_10 is None or not (0 <= score_10 <= 10):
                         continue
+
+                    course_year = year_str if year_str is not None else self.display_to_year(str(row[year_idx])) if year_idx is not None and year_idx < len(row) and row[year_idx] is not None else self.display_to_year(self.current_year)
+                    course_semester = semester_str if semester_str is not None else str(row[semester_idx]).strip() if semester_idx is not None and semester_idx < len(row) and row[semester_idx] is not None else "1"
+
                     imported_courses.append({
                         'name': course_name,
                         'score_10': score_10,
                         'score_4': self.convert_score_10_to_4(score_10),
                         'credit': credits,
-                        'year': year_str,
-                        'semester': semester_str
+                        'year': course_year,
+                        'semester': course_semester
                     })
                 except (ValueError, TypeError):
                     continue
@@ -1118,16 +1264,19 @@ class GPACalculator:
                 messagebox.showwarning("Cảnh báo", "Không tìm thấy dữ liệu hợp lệ trong file!")
                 return
 
-            display_year = self.year_to_display(year_str)
+            display_year = "Từ file" if year_str is None else self.year_to_display(year_str)
+            display_semester = "Từ file" if semester_str is None else semester_str
             if messagebox.askyesno("Xác nhận Import",
                                    f"Tìm thấy {len(imported_courses)} môn học.\n"
-                                   f"Năm: {display_year}, Kỳ: {semester_str}\n"
+                                   f"Năm: {display_year}, Kỳ: {display_semester}\n"
                                    "Bạn có muốn thêm vào danh sách?"):
                 self.courses.extend(imported_courses)
                 self.sort_courses()
                 self.update_table()
                 messagebox.showinfo("Thành công", f"Đã import {len(imported_courses)} môn học!")
 
+        except ValueError as e:
+            messagebox.showerror("Lỗi", str(e))
         except Exception as e:
             messagebox.showerror("Lỗi", f"Không thể đọc file Excel: {str(e)}")
 
@@ -1295,11 +1444,14 @@ class GPACalculator:
             self.tree.delete(item)
 
         self.sort_courses()
+        self.update_filter_status()
+        filtered_courses = self.get_filtered_courses()
+
         cur_year = cur_sem = None
         stt = 0
         row_count = 0
 
-        for course in self.courses:
+        for idx, course in filtered_courses:
             y, s = course['year'], course['semester']
             if y != cur_year or s != cur_sem:
                 cur_year, cur_sem = y, s
@@ -1311,7 +1463,7 @@ class GPACalculator:
             weighted = course['score_4'] * course['credit']
             tag = 'odd' if row_count % 2 == 1 else 'even'
 
-            self.tree.insert('', 'end', tags=(tag,), values=(
+            self.tree.insert('', 'end', iid=str(idx), tags=(tag,), values=(
                 self.year_to_display(y),
                 s,
                 stt,
@@ -1323,20 +1475,96 @@ class GPACalculator:
                 f"{weighted:.2f}"
             ))
 
-        self.calculate_gpa()
+        self.calculate_gpa([course for _, course in filtered_courses])
+
+    def get_filtered_courses(self):
+        year_filter = self.filter_year.get()
+        sem_filter = self.filter_semester.get()
+
+        filtered = []
+        for idx, course in enumerate(self.courses):
+            if year_filter != "Tất cả" and year_filter and self.year_to_display(course['year']) != year_filter:
+                continue
+            if sem_filter != "Cả năm" and sem_filter and str(course['semester']) != sem_filter:
+                continue
+            filtered.append((idx, course))
+        return filtered
+
+    def update_filter_status(self):
+        year_filter = self.filter_year.get()
+        sem_filter = self.filter_semester.get()
+        if year_filter == "Tất cả" and sem_filter == "Cả năm":
+            self.filter_status_var.set("Bộ lọc: Tất cả")
+        elif year_filter == "Tất cả":
+            self.filter_status_var.set(f"Bộ lọc: Học kỳ {sem_filter}")
+        elif sem_filter == "Cả năm":
+            self.filter_status_var.set(f"Bộ lọc: Năm học {year_filter}")
+        else:
+            self.filter_status_var.set(f"Bộ lọc: {year_filter}, Kỳ {sem_filter}")
+
+    def open_filter_overlay(self):
+        if self.filter_window and tk.Toplevel.winfo_exists(self.filter_window):
+            self.filter_window.lift()
+            return
+
+        C = self.colors
+        self.filter_window = tk.Toplevel(self.root)
+        self.filter_window.title("Bộ lọc môn học")
+        self.filter_window.transient(self.root)
+        self.filter_window.grab_set()
+        self.filter_window.configure(bg=C['CARD'])
+        self.filter_window.resizable(False, False)
+        self.apply_app_icon(self.filter_window)
+
+        outer = tk.Frame(self.filter_window, bg=C['CARD'], padx=20, pady=16)
+        outer.pack(fill=tk.BOTH, expand=True)
+
+        tk.Label(outer, text="Năm học", bg=C['CARD'], fg=C['TEXT'], font=('Segoe UI', 10, 'bold')).grid(row=0, column=0, sticky=tk.W)
+        year_values = ["Tất cả"] + self.generate_year_values()
+        year_cb = ttk.Combobox(outer, textvariable=self.filter_year, values=year_values,
+                               state='readonly', width=30)
+        year_cb.grid(row=1, column=0, sticky=tk.W, pady=(4, 14))
+
+        tk.Label(outer, text="Học kỳ", bg=C['CARD'], fg=C['TEXT'], font=('Segoe UI', 10, 'bold')).grid(row=2, column=0, sticky=tk.W)
+        semester_cb = ttk.Combobox(outer, textvariable=self.filter_semester,
+                                   values=["Cả năm", "1", "2", "3"], state='readonly', width=30)
+        semester_cb.grid(row=3, column=0, sticky=tk.W, pady=(4, 14))
+
+        footer = tk.Frame(outer, bg=C['CARD'])
+        footer.grid(row=4, column=0, sticky=tk.EW)
+        footer.columnconfigure(0, weight=1)
+        footer.columnconfigure(1, weight=1)
+
+        ttk.Button(footer, text="Áp dụng", style='Accent.TButton', width=14,
+                   command=lambda: [self.update_table(), self.filter_window.destroy()]).grid(row=0, column=0, sticky=tk.EW, padx=(0, 8))
+        ttk.Button(footer, text="Xóa bộ lọc", style='Ghost.TButton', width=14,
+                   command=self.clear_filter).grid(row=0, column=1, sticky=tk.EW)
+
+        self.filter_window.update_idletasks()
+        x = self.root.winfo_x() + (self.root.winfo_width() - self.filter_window.winfo_width()) // 2
+        y = self.root.winfo_y() + (self.root.winfo_height() - self.filter_window.winfo_height()) // 2
+        self.filter_window.geometry(f"{self.filter_window.winfo_width()}x{self.filter_window.winfo_height()}+{x}+{y}")
+
+    def clear_filter(self):
+        self.filter_year.set("Tất cả")
+        self.filter_semester.set("Cả năm")
+        if self.filter_window and tk.Toplevel.winfo_exists(self.filter_window):
+            self.filter_window.destroy()
+        self.update_table()
 
     # ===== GPA =====
-    def calculate_gpa(self):
-        if not self.courses:
+    def calculate_gpa(self, courses=None):
+        courses = self.courses if courses is None else courses
+        if not courses:
             self.gpa_label.config(text="0.00")
             self.total_credit_label.config(text="0")
             self.classification_label.config(text="—")
             self.avg_10_label.config(text="0.00")
             return
 
-        total_credit = sum(c['credit'] for c in self.courses)
-        gpa   = sum(c['score_4']  * c['credit'] for c in self.courses) / total_credit if total_credit else 0
-        avg10 = sum(c['score_10'] * c['credit'] for c in self.courses) / total_credit if total_credit else 0
+        total_credit = sum(c['credit'] for c in courses)
+        gpa   = sum(c['score_4']  * c['credit'] for c in courses) / total_credit if total_credit else 0
+        avg10 = sum(c['score_10'] * c['credit'] for c in courses) / total_credit if total_credit else 0
 
         self.gpa_label.config(text=f"{gpa:.2f}")
         self.total_credit_label.config(text=f"{total_credit:.0f}")
@@ -1350,7 +1578,10 @@ class GPACalculator:
             messagebox.showwarning("Cảnh báo", "Vui lòng chọn môn để xóa!")
             return
         item = selected[-1]
-        index = self.tree.index(item)
+        try:
+            index = int(item)
+        except ValueError:
+            index = self.tree.index(item)
         if messagebox.askyesno("Xác nhận", f"Xóa môn '{self.courses[index]['name']}'?"):
             self.courses.pop(index)
             self.update_table()
@@ -1362,7 +1593,10 @@ class GPACalculator:
             messagebox.showwarning("Cảnh báo", "Vui lòng chọn môn để sửa!")
             return
         item = selected[-1]
-        index = self.tree.index(item)
+        try:
+            index = int(item)
+        except ValueError:
+            index = self.tree.index(item)
         course = self.courses[index]
         C = self.colors
 
@@ -1378,10 +1612,9 @@ class GPACalculator:
             ("Tín Chỉ", str(course['credit'])),
         ]
         entry_vars = []
-        entry_style = dict(bg="#2e3450", fg=C['TEXT'], insertbackground=C['TEXT'],
-                           relief='flat', font=('Segoe UI', 10), bd=0,
-                           highlightthickness=1, highlightcolor=C['ACCENT'],
-                           highlightbackground=C['BORDER'])
+        entry_style = dict(bg=C['CARD'], fg=C['TEXT'], insertbackground=C['TEXT'],
+                           relief='solid', font=('Segoe UI', 10, 'bold'), bd=2,
+                           highlightthickness=0)
 
         for i, (lbl, val) in enumerate(fields):
             tk.Label(win, text=lbl, bg=C['CARD'], fg=C['TEXT_DIM'],

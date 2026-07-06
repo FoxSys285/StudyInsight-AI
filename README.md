@@ -68,11 +68,3 @@ python StudyInsight.py
 - Nếu tính năng AI không hoạt động, hãy kiểm tra rằng Ollama đã đang chạy trên cổng mặc định 11434.
 - Dữ liệu học tập được lưu trong file GPA.json.
 
-## Góp ý và phát triển
-
-Nếu bạn muốn mở rộng chức năng, có thể thêm:
-
-- nhập dữ liệu từ file Excel
-- xuất báo cáo GPA theo kỳ
-- hỗ trợ nhiều mẫu biểu đồ thống kê
-- tích hợp thêm mô hình AI khác
