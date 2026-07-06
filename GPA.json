@@ -1,0 +1,234 @@
+[
+  {
+    "name": "Nhập môn lập trình",
+    "score_10": 9.0,
+    "score_4": 4.0,
+    "credit": 3.0,
+    "year": "2024",
+    "semester": "1"
+  },
+  {
+    "name": "Thực hành nhập môn lập trình",
+    "score_10": 9.4,
+    "score_4": 4.0,
+    "credit": 2.0,
+    "year": "2024",
+    "semester": "1"
+  },
+  {
+    "name": "Tin học cơ bản",
+    "score_10": 8.6,
+    "score_4": 4.0,
+    "credit": 2.0,
+    "year": "2024",
+    "semester": "1"
+  },
+  {
+    "name": "Giải tích và ứng dụng trong kỹ thuật - công nghệ",
+    "score_10": 9.6,
+    "score_4": 4.0,
+    "credit": 3.0,
+    "year": "2024",
+    "semester": "1"
+  },
+  {
+    "name": "Triết học Mác - Lênin",
+    "score_10": 7.8,
+    "score_4": 3.0,
+    "credit": 3.0,
+    "year": "2024",
+    "semester": "1"
+  },
+  {
+    "name": "Kinh tế chính trị Mác – Lênin",
+    "score_10": 8.1,
+    "score_4": 3.5,
+    "credit": 2.0,
+    "year": "2024",
+    "semester": "2"
+  },
+  {
+    "name": "Logic học",
+    "score_10": 8.8,
+    "score_4": 4.0,
+    "credit": 2.0,
+    "year": "2024",
+    "semester": "2"
+  },
+  {
+    "name": "Cấu trúc dữ liệu và Giải thuật",
+    "score_10": 8.6,
+    "score_4": 4.0,
+    "credit": 2.0,
+    "year": "2024",
+    "semester": "2"
+  },
+  {
+    "name": "Đại số Tuyến tính",
+    "score_10": 8.5,
+    "score_4": 4.0,
+    "credit": 3.0,
+    "year": "2024",
+    "semester": "2"
+  },
+  {
+    "name": "Cấu trúc rời rạc",
+    "score_10": 9.4,
+    "score_4": 4.0,
+    "credit": 3.0,
+    "year": "2024",
+    "semester": "2"
+  },
+  {
+    "name": "Anh văn 1",
+    "score_10": 9.1,
+    "score_4": 4.0,
+    "credit": 2.0,
+    "year": "2024",
+    "semester": "2"
+  },
+  {
+    "name": "Kiến trúc máy tính",
+    "score_10": 9.0,
+    "score_4": 4.0,
+    "credit": 3.0,
+    "year": "2024",
+    "semester": "2"
+  },
+  {
+    "name": "Thực hành cấu trúc dữ liệu và giải thuật",
+    "score_10": 9.9,
+    "score_4": 4.0,
+    "credit": 2.0,
+    "year": "2024",
+    "semester": "2"
+  },
+  {
+    "name": "Tư tưởng Hồ Chí Minh",
+    "score_10": 8.4,
+    "score_4": 3.5,
+    "credit": 2.0,
+    "year": "2024",
+    "semester": "3"
+  },
+  {
+    "name": "Chủ nghĩa xã hội khoa học",
+    "score_10": 8.3,
+    "score_4": 3.5,
+    "credit": 2.0,
+    "year": "2025",
+    "semester": "1"
+  },
+  {
+    "name": "Lập trình hướng đối tượng",
+    "score_10": 9.5,
+    "score_4": 4.0,
+    "credit": 2.0,
+    "year": "2025",
+    "semester": "1"
+  },
+  {
+    "name": "Thực hành lập trình hướng đối tượng",
+    "score_10": 9.5,
+    "score_4": 4.0,
+    "credit": 1.0,
+    "year": "2025",
+    "semester": "1"
+  },
+  {
+    "name": "Mạng máy tính",
+    "score_10": 7.4,
+    "score_4": 3.0,
+    "credit": 3.0,
+    "year": "2025",
+    "semester": "1"
+  },
+  {
+    "name": "Cơ sở dữ liệu",
+    "score_10": 9.5,
+    "score_4": 4.0,
+    "credit": 3.0,
+    "year": "2025",
+    "semester": "1"
+  },
+  {
+    "name": "Anh văn 2",
+    "score_10": 8.8,
+    "score_4": 4.0,
+    "credit": 2.0,
+    "year": "2025",
+    "semester": "1"
+  },
+  {
+    "name": "Lập trình Python",
+    "score_10": 9.5,
+    "score_4": 4.0,
+    "credit": 3.0,
+    "year": "2025",
+    "semester": "1"
+  },
+  {
+    "name": "Thực hành cơ sở dữ liệu",
+    "score_10": 9.4,
+    "score_4": 4.0,
+    "credit": 1.0,
+    "year": "2025",
+    "semester": "1"
+  },
+  {
+    "name": "Thực hành mạng máy tính",
+    "score_10": 8.8,
+    "score_4": 4.0,
+    "credit": 1.0,
+    "year": "2025",
+    "semester": "1"
+  },
+  {
+    "name": "Xác suất và thống kê",
+    "score_10": 9.7,
+    "score_4": 4.0,
+    "credit": 2.0,
+    "year": "2025",
+    "semester": "2"
+  },
+  {
+    "name": "Thực hành Trí tuệ nhân tạo",
+    "score_10": 7.1,
+    "score_4": 3.0,
+    "credit": 1.0,
+    "year": "2025",
+    "semester": "2"
+  },
+  {
+    "name": "Trí tuệ nhân tạo",
+    "score_10": 7.7,
+    "score_4": 3.0,
+    "credit": 2.0,
+    "year": "2025",
+    "semester": "2"
+  },
+  {
+    "name": "Công nghệ .NET",
+    "score_10": 9.0,
+    "score_4": 4.0,
+    "credit": 3.0,
+    "year": "2025",
+    "semester": "2"
+  },
+  {
+    "name": "Thiết kế web",
+    "score_10": 8.6,
+    "score_4": 4.0,
+    "credit": 3.0,
+    "year": "2025",
+    "semester": "2"
+  },
+  {
+    "name": "Thực hành hệ quản trị cơ sở dữ liệu",
+    "score_10": 9.2,
+    "score_4": 4.0,
+    "credit": 1.0,
+    "year": "2025",
+    "semester": "2"
+  }
+]
