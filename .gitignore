@@ -1,5 +1,11 @@
-build/
-dist/
-*.spec
-__pycache__/
-*.pyc
+# Bỏ qua tất cả
+*
+
+# Không bỏ qua chính file .gitignore
+!.gitignore
+
+# Chỉ cho phép các file này
+!StudyInsight.py
+!README.md
+!logo.ico
+!GPA.json
